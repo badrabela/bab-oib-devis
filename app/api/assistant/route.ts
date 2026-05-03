@@ -1,5 +1,9 @@
 import { NextRequest } from 'next/server'
-import { openai, CHAT_MODEL } from '@/lib/ai/openai'
+import {
+  detectProvider,
+  anthropic, ANTHROPIC_MODEL,
+  openai, OPENAI_CHAT_MODEL,
+} from '@/lib/ai/llm'
 import { buildAssistantContext } from '@/lib/ai/assistant-context'
 import { ZCompany, type Company } from '@/lib/types'
 
@@ -29,9 +33,45 @@ export async function POST(req: NextRequest) {
 
   const company = ZCompany.safeParse(body.company).success ? (body.company as Company) : undefined
   const context = await buildAssistantContext(company)
+  const provider = detectProvider()
 
+  if (provider === 'none') {
+    return new Response(
+      "Aucun provider IA configuré. Mets ANTHROPIC_API_KEY (recommandé) ou OPENAI_API_KEY dans .env puis redémarre l'app.",
+      { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
+    )
+  }
+
+  const encoder = new TextEncoder()
+
+  if (provider === 'anthropic') {
+    const stream = await anthropic().messages.stream({
+      model: ANTHROPIC_MODEL,
+      max_tokens: 1024,
+      system: `${SYSTEM}\n\n---\n${context}`,
+      messages: body.messages.map((m) => ({ role: m.role, content: m.content })),
+    })
+    const readable = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const event of stream) {
+            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+              controller.enqueue(encoder.encode(event.delta.text))
+            }
+          }
+        } catch (e) {
+          controller.enqueue(encoder.encode(`\n[erreur: ${e instanceof Error ? e.message : 'inconnue'}]`))
+        } finally {
+          controller.close()
+        }
+      },
+    })
+    return new Response(readable, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+  }
+
+  // OpenAI fallback
   const stream = await openai().chat.completions.create({
-    model: CHAT_MODEL,
+    model: OPENAI_CHAT_MODEL,
     stream: true,
     messages: [
       { role: 'system', content: SYSTEM },
@@ -39,8 +79,6 @@ export async function POST(req: NextRequest) {
       ...body.messages,
     ],
   })
-
-  const encoder = new TextEncoder()
   const readable = new ReadableStream({
     async start(controller) {
       try {
@@ -55,6 +93,5 @@ export async function POST(req: NextRequest) {
       }
     },
   })
-
   return new Response(readable, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 }

@@ -2,7 +2,11 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { db } from '@/lib/db'
-import { openai, VISION_MODEL } from './openai'
+import {
+  detectProvider,
+  anthropic, ANTHROPIC_VISION_MODEL,
+  openai, OPENAI_VISION_MODEL,
+} from './llm'
 import { buildRapportDisplayName } from '@/lib/rapport-naming'
 
 // Schéma de sortie attendu de l'IA
@@ -38,15 +42,95 @@ const SYSTEM_PROMPT = `Tu es un expert métier en assainissement (SPANC, ITV, é
 Ton rôle : lire un rapport terrain (PDF ou image) et en extraire les informations structurées qui serviront à pré-remplir un DEVIS pour le client.
 
 Règles :
-- Réponds UNIQUEMENT en JSON valide, conforme au schéma fourni.
+- Réponds UNIQUEMENT en JSON valide, conforme au schéma fourni. Aucun texte avant ou après le JSON.
 - N'invente pas. Si une info est absente, mets null.
 - Pour les travaux proposés : déduis-les des recommandations du rapport. Estime des prix HT marché en France 2025-2026 si tu en es sûr ; sinon laisse prixUnitHT_estime à null.
 - Ne mentionne JAMAIS d'urgence 24h/24 (BAB ne fait pas d'urgence). Métier réel : mise en conformité, travaux planifiés.
 - conformite : déduis-la des conclusions du rapport.`
 
+const SCHEMA_TEXT = JSON.stringify(
+  {
+    type: 'SPANC | ITV | EtudeSol | Autre',
+    client: { nom: 'string|null', type: 'particulier|pro|sci|mairie|null', telephone: 'string|null', email: 'string|null' },
+    adresse_intervention: { rue: 'string|null', codePostal: 'string|null', ville: 'string|null' },
+    date_intervention: 'YYYY-MM-DD|null',
+    resume: 'string (3-5 lignes max)',
+    recommandations: ['string', '…'],
+    conformite: 'conforme | non_conforme | a_surveiller | inconnu',
+    travaux_proposes: [
+      { designation: 'string', quantite: 1, unite: 'forfait|h|m²|m³|u', prixUnitHT_estime: 'number|null' },
+    ],
+  },
+  null,
+  2,
+)
+
+function tryParseJson(raw: string): unknown {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
+  try { return JSON.parse(cleaned) } catch {
+    const first = cleaned.indexOf('{')
+    const last = cleaned.lastIndexOf('}')
+    if (first === -1 || last === -1) throw new Error('Aucun JSON trouvé dans la réponse')
+    return JSON.parse(cleaned.substring(first, last + 1))
+  }
+}
+
+async function callAnthropic(buf: Buffer, mime: string): Promise<string> {
+  const userText = `Voici un rapport terrain (assainissement). Extrais-en un JSON conforme à ce schéma :\n${SCHEMA_TEXT}\n\nRéponds UNIQUEMENT par le JSON.`
+  // Anthropic supporte les PDF en image base64 (document type) et les images PNG/JPG
+  const isPdf = mime === 'application/pdf'
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const content: any[] = [{ type: 'text', text: userText }]
+  content.push({
+    type: isPdf ? 'document' : 'image',
+    source: {
+      type: 'base64',
+      media_type: mime,
+      data: buf.toString('base64'),
+    },
+  })
+  const resp = await anthropic().messages.create({
+    model: ANTHROPIC_VISION_MODEL,
+    max_tokens: 4096,
+    system: SYSTEM_PROMPT,
+    messages: [{ role: 'user', content }],
+  })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const block = (resp.content as any[]).find((b) => b.type === 'text')
+  return block && 'text' in block ? (block.text as string) : ''
+}
+
+async function callOpenAI(buf: Buffer, mime: string): Promise<string> {
+  const dataUrl = `data:${mime};base64,${buf.toString('base64')}`
+  const resp = await openai().chat.completions.create({
+    model: OPENAI_VISION_MODEL,
+    response_format: { type: 'json_object' },
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: `Extrais-en un JSON conforme à ce schéma :\n${SCHEMA_TEXT}` },
+          { type: 'image_url', image_url: { url: dataUrl } },
+        ],
+      },
+    ],
+  })
+  return resp.choices[0]?.message?.content || '{}'
+}
+
 export async function extractRapport(rapportId: string): Promise<Extraction | null> {
   const r = await db.rapport.findUnique({ where: { id: rapportId } })
   if (!r) throw new Error('Rapport introuvable')
+
+  const provider = detectProvider()
+  if (provider === 'none') {
+    await db.rapport.update({
+      where: { id: rapportId },
+      data: { extractionDone: false, extractionError: 'Aucun provider IA configuré (ANTHROPIC_API_KEY ou OPENAI_API_KEY)' },
+    })
+    return null
+  }
 
   let buf: Buffer
   try {
@@ -60,46 +144,10 @@ export async function extractRapport(rapportId: string): Promise<Extraction | nu
   }
 
   const mime = r.mimeType || (path.extname(r.filename).toLowerCase() === '.pdf' ? 'application/pdf' : 'image/png')
-  const dataUrl = `data:${mime};base64,${buf.toString('base64')}`
 
   try {
-    const resp = await openai().chat.completions.create({
-      model: VISION_MODEL,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text:
-                'Voici un rapport terrain (assainissement). Extrais-en un JSON conforme à ce schéma :\n' +
-                JSON.stringify(
-                  {
-                    type: 'SPANC | ITV | EtudeSol | Autre',
-                    client: { nom: 'string|null', type: 'particulier|pro|sci|mairie|null', telephone: 'string|null', email: 'string|null' },
-                    adresse_intervention: { rue: 'string|null', codePostal: 'string|null', ville: 'string|null' },
-                    date_intervention: 'YYYY-MM-DD|null',
-                    resume: 'string (3-5 lignes max)',
-                    recommandations: ['string', '…'],
-                    conformite: 'conforme | non_conforme | a_surveiller | inconnu',
-                    travaux_proposes: [
-                      { designation: 'string', quantite: 1, unite: 'forfait|h|m²|m³|u', prixUnitHT_estime: 'number|null' },
-                    ],
-                  },
-                  null,
-                  2,
-                ),
-            },
-            { type: 'image_url', image_url: { url: dataUrl } },
-          ],
-        },
-      ],
-    })
-
-    const raw = resp.choices[0]?.message?.content || '{}'
-    const json = JSON.parse(raw)
+    const raw = provider === 'anthropic' ? await callAnthropic(buf, mime) : await callOpenAI(buf, mime)
+    const json = tryParseJson(raw)
     const parsed = ZExtraction.safeParse(json)
     if (!parsed.success) {
       await db.rapport.update({

@@ -9,13 +9,14 @@ import { getRapport } from '@/app/actions/rapports'
 import { ReextractButton } from '@/components/devis/reextract-button'
 import { PasteExtractionCard } from '@/components/devis/paste-extraction-card'
 import { buildExtractionPrompt } from '@/lib/ai/extraction-prompt'
+import { isLlmConfigured } from '@/lib/ai/llm'
 import type { Company } from '@/lib/types'
 
 export default async function RapportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const r = await getRapport(id)
   if (!r) notFound()
-  const hasOpenAI = !!process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY !== 'sk-test'
+  const hasLlm = isLlmConfigured()
   const prompt = buildExtractionPrompt(r.company as Company)
 
   interface Extraction {
@@ -56,7 +57,7 @@ export default async function RapportDetailPage({ params }: { params: Promise<{ 
           rapportId={r.id}
           filename={r.filename}
           prompt={prompt}
-          hasOpenAI={hasOpenAI}
+          hasOpenAI={hasLlm}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
