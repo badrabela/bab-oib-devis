@@ -6,6 +6,7 @@ import { FileText, Calendar } from 'lucide-react'
 interface RapportRow {
   id: string
   filename: string
+  displayName?: string | null
   type: string
   clientNom?: string | null
   ville?: string | null
@@ -39,7 +40,7 @@ export function UnprocessedReports({ rapports, totalCount }: { rapports: Rapport
               <FileText className="h-5 w-5 text-red-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{r.filename}</p>
+              <p className="text-sm font-medium truncate">{r.displayName || r.filename}</p>
               <p className="text-xs text-muted-foreground">{r.type}</p>
             </div>
             <div className="hidden md:block min-w-[140px]">

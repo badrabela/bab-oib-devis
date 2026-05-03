@@ -3,6 +3,7 @@ import path from 'node:path'
 import { z } from 'zod'
 import { db } from '@/lib/db'
 import { openai, VISION_MODEL } from './openai'
+import { buildRapportDisplayName } from '@/lib/rapport-naming'
 
 // Schéma de sortie attendu de l'IA
 export const ZExtraction = z.object({
@@ -113,6 +114,12 @@ export async function extractRapport(rapportId: string): Promise<Extraction | nu
     }
 
     const ex = parsed.data
+    const displayName = buildRapportDisplayName({
+      clientNom: ex.client.nom,
+      type: ex.type,
+      receivedAt: r.receivedAt,
+      fallback: r.filename,
+    })
     await db.rapport.update({
       where: { id: rapportId },
       data: {
@@ -122,6 +129,7 @@ export async function extractRapport(rapportId: string): Promise<Extraction | nu
         extractionAt: new Date(),
         extractionError: null,
         clientNom: ex.client.nom,
+        displayName,
         adresse: ex.adresse_intervention.rue,
         ville: ex.adresse_intervention.ville,
         codePostal: ex.adresse_intervention.codePostal,

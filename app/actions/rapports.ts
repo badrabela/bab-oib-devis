@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { ZCompany, type Company } from '@/lib/types'
 import { extractRapport } from '@/lib/ai/extract-rapport'
+import { buildRapportDisplayName } from '@/lib/rapport-naming'
 import type { ActionResult } from './clients'
 
 const UPLOADS_DIR = process.env.UPLOADS_DIR || './uploads'
@@ -60,14 +61,17 @@ export async function uploadRapport(formData: FormData): Promise<ActionResult<{ 
   const buf = Buffer.from(await file.arrayBuffer())
   await fs.writeFile(storagePath, buf)
 
+  const detectedType = detectType(file.name)
   const r = await db.rapport.create({
     data: {
       company,
       filename: file.name,
+      // Pas encore de client identifié → on garde le nom original par défaut
+      displayName: file.name,
       storagePath,
       mimeType: file.type || 'application/pdf',
       sizeBytes: file.size,
-      type: detectType(file.name),
+      type: detectedType,
       status: 'non_traite',
     },
   })
@@ -105,4 +109,22 @@ export async function reExtractRapport(id: string): Promise<ActionResult> {
   revalidatePath('/rapports')
   revalidatePath(`/rapports/${id}`)
   return { ok: true, data: null }
+}
+
+/**
+ * Recalcule le displayName d'un rapport à partir des données IA / client liés.
+ * Appelée après pasteExtraction.
+ */
+export async function refreshRapportDisplayName(id: string): Promise<void> {
+  const r = await db.rapport.findUnique({ where: { id } })
+  if (!r) return
+  const display = buildRapportDisplayName({
+    clientNom: r.clientNom,
+    type: r.type,
+    receivedAt: r.receivedAt,
+    fallback: r.filename,
+  })
+  if (display !== r.displayName) {
+    await db.rapport.update({ where: { id }, data: { displayName: display } })
+  }
 }

@@ -2,7 +2,8 @@
 // SQLite pour démarrer ; bascule Postgres = changer provider + DATABASE_URL
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -47,7 +48,8 @@ model Client {
 model Rapport {
   id            String   @id @default(cuid())
   company       String   // OIB | BAB
-  filename      String
+  filename      String   // nom original du fichier uploadé
+  displayName   String?  // nom affiché humain : "MARTIN_EtudeSol_2026-05-03.pdf"
   storagePath   String   // chemin disque ou clé S3/Supabase
   mimeType      String
   sizeBytes     Int
