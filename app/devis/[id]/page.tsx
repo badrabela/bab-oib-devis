@@ -78,6 +78,8 @@ export default async function DevisDetailPage({ params }: { params: Promise<{ id
               unite: l.unite,
               prixUnitHT: l.prixUnitHT,
               remisePct: l.remisePct,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              aConfirmer: (l as any).aConfirmer ?? false,
             })),
           }}
         />

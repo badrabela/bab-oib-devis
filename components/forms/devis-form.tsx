@@ -40,7 +40,7 @@ export function DevisForm({ clients, defaultValues, devisId, rapportId }: Props)
       validiteJours: 30,
       conditions: 'Acompte 30% à la signature, solde à réception du rapport / fin de chantier.',
       notes: '',
-      lignes: [{ position: 0, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0 }],
+      lignes: [{ position: 0, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0, aConfirmer: false }],
       ...defaultValues,
     },
   })
@@ -115,7 +115,7 @@ export function DevisForm({ clients, defaultValues, devisId, rapportId }: Props)
           <CardTitle className="text-lg">Lignes du devis</CardTitle>
           <Button
             type="button" size="sm" variant="outline"
-            onClick={() => append({ position: fields.length, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0 })}
+            onClick={() => append({ position: fields.length, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0, aConfirmer: false })}
           >
             <Plus className="h-4 w-4 mr-1" /> Ajouter
           </Button>
@@ -124,8 +124,19 @@ export function DevisForm({ clients, defaultValues, devisId, rapportId }: Props)
           {fields.map((f, i) => {
             const l = lignes[i]
             const total = l ? calcLigneTotal(l) : 0
+            const aConfirmer = l?.aConfirmer
             return (
-              <div key={f.id} className="grid grid-cols-12 gap-2 items-start p-2 rounded-lg bg-muted/30">
+              <div key={f.id} className={`grid grid-cols-12 gap-2 items-start p-2 rounded-lg ${aConfirmer ? 'bg-amber-50 ring-1 ring-amber-300' : 'bg-muted/30'}`}>
+                {aConfirmer && (
+                  <div className="col-span-12 flex items-center gap-2 text-xs text-amber-700 -mt-1 -mb-1">
+                    <span>⚠️ Ligne à confirmer — vérifie le prix puis décoche</span>
+                    <button
+                      type="button"
+                      onClick={() => form.setValue(`lignes.${i}.aConfirmer`, false)}
+                      className="ml-auto px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-xs"
+                    >Marquer OK</button>
+                  </div>
+                )}
                 <div className="col-span-12 md:col-span-4">
                   <Input placeholder="Désignation" {...form.register(`lignes.${i}.designation`)} />
                   <Textarea

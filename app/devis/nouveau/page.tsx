@@ -17,7 +17,7 @@ export default async function NouveauDevisPage({ searchParams }: { searchParams:
     const r = await db.rapport.findUnique({ where: { id: sp.rapportId } })
     if (r) {
       let lignes: DevisInput['lignes'] = [
-        { position: 0, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0 },
+        { position: 0, designation: '', description: '', quantite: 1, unite: 'forfait', prixUnitHT: 0, remisePct: 0, aConfirmer: false },
       ]
       if (r.extractionRaw) {
         try {
@@ -31,6 +31,7 @@ export default async function NouveauDevisPage({ searchParams }: { searchParams:
               unite: t.unite ?? 'forfait',
               prixUnitHT: t.prixUnitHT_estime ?? 0,
               remisePct: 0,
+              aConfirmer: !t.prixUnitHT_estime,
             }))
           }
         } catch {/* ignore */}

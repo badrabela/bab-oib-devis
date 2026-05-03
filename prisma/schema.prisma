@@ -138,6 +138,7 @@ model LigneDevis {
   prixUnitHT  Float   @default(0)
   remisePct   Float   @default(0)
   totalHT     Float   @default(0)
+  aConfirmer  Boolean @default(false) // ligne suggérée IA sans prix sûr → à valider
 
   @@index([devisId])
 }

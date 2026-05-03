@@ -50,6 +50,7 @@ export interface DocLigne {
   prixUnitHT: number
   remisePct: number
   totalHT: number
+  aConfirmer?: boolean
 }
 
 export interface DocumentPdfData {
@@ -282,17 +283,29 @@ function Tableau({ data }: { data: DocumentPdfData }) {
       </View>
 
       {data.lignes.map((l, i) => (
-        <View key={i} style={[s.tRow, { backgroundColor: rowAlt(i, c.couleurAlt) }]}>
+        <View
+          key={i}
+          style={[s.tRow, { backgroundColor: l.aConfirmer ? '#FFF8E1' : rowAlt(i, c.couleurAlt) }]}
+        >
           <View style={s.tDes}>
-            <Text style={s.tDesTxt}>{l.designation}</Text>
+            <Text style={s.tDesTxt}>
+              {l.designation}
+              {l.aConfirmer ? ' [À CONFIRMER]' : ''}
+            </Text>
             {l.description && <Text style={s.tDesc}>{l.description}</Text>}
             {l.remisePct > 0 && <Text style={s.tDesc}>Remise {l.remisePct}%</Text>}
           </View>
           <View style={s.tUni}><Text style={s.tCellTxt}>{l.unite}</Text></View>
           <View style={s.tQte}><Text style={s.tCellTxt}>{l.quantite}</Text></View>
-          <View style={s.tPu}><Text style={s.tCellTxt}>{fmt(l.prixUnitHT)}</Text></View>
+          <View style={s.tPu}>
+            <Text style={l.aConfirmer ? [s.tCellTxt, { color: '#B45309' }] : s.tCellTxt}>
+              {l.aConfirmer && l.prixUnitHT === 0 ? '— à chiffrer —' : fmt(l.prixUnitHT)}
+            </Text>
+          </View>
           <View style={s.tTot}>
-            <Text style={[s.tTotCellTxt, { color: c.couleurP }]}>{fmt(l.totalHT)}</Text>
+            <Text style={[s.tTotCellTxt, { color: l.aConfirmer ? '#B45309' : c.couleurP }]}>
+              {l.aConfirmer && l.totalHT === 0 ? '—' : fmt(l.totalHT)}
+            </Text>
           </View>
         </View>
       ))}

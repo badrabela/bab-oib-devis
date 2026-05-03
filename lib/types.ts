@@ -59,6 +59,7 @@ export const ZLigneDevisInput = z.object({
   unite: z.string().default('u'),
   prixUnitHT: z.coerce.number().nonnegative().default(0),
   remisePct: z.coerce.number().min(0).max(100).default(0),
+  aConfirmer: z.boolean().optional().default(false),
 })
 export type LigneDevisInput = z.infer<typeof ZLigneDevisInput>
 
