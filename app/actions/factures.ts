@@ -98,3 +98,25 @@ export async function createAcompteFromDevis(devisId: string): Promise<ActionRes
     notes: `Acompte ${d.acompteRate}% sur devis ${d.numero}`,
   })
 }
+
+// Générer la facture de solde : déduit l'acompte déjà facturé.
+// Crée une facture pour le reste à payer.
+export async function createSoldeFromDevis(devisId: string): Promise<ActionResult<{ id: string; numero: string }>> {
+  const d = await db.devis.findUnique({ where: { id: devisId } })
+  if (!d) return { ok: false, error: 'Devis introuvable' }
+  const acomptes = await db.facture.findMany({
+    where: { devisId, type: 'acompte' },
+  })
+  const dejaFactureHT = acomptes.reduce((s, a) => s + a.montantHT, 0)
+  const resteHT = Math.max(0, Math.round((d.montantHT - dejaFactureHT) * 100) / 100)
+  if (resteHT === 0) return { ok: false, error: 'Aucun solde à facturer (déjà couvert par les acomptes)' }
+  return createFacture({
+    company: d.company as Company,
+    clientId: d.clientId,
+    devisId: d.id,
+    type: 'solde',
+    montantHT: resteHT,
+    tauxTVA: d.tauxTVA,
+    notes: `Solde du devis ${d.numero}`,
+  })
+}

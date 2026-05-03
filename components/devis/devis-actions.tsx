@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { setDevisStatus, deleteDevis } from '@/app/actions/devis'
-import { createAcompteFromDevis } from '@/app/actions/factures'
+import { createAcompteFromDevis, createSoldeFromDevis } from '@/app/actions/factures'
 import { toast } from 'sonner'
 
 const NEXT: Record<string, Array<{ label: string; status: 'envoye' | 'signe' | 'refuse' | 'expire' | 'brouillon' }>> = {
@@ -43,6 +43,15 @@ export function DevisActions({ devisId, status }: { devisId: string; status: str
     router.push(`/factures/${r.data.id}`)
   }
 
+  async function genererSolde() {
+    setBusy(true)
+    const r = await createSoldeFromDevis(devisId)
+    setBusy(false)
+    if (!r.ok) { toast.error(r.error); return }
+    toast.success(`Facture ${r.data.numero} créée`)
+    router.push(`/factures/${r.data.id}`)
+  }
+
   async function onDelete() {
     if (!confirm('Supprimer ce devis ?')) return
     const r = await deleteDevis(devisId)
@@ -64,7 +73,10 @@ export function DevisActions({ devisId, status }: { devisId: string; status: str
           <DropdownMenuItem key={n.status} onClick={() => changeStatus(n.status)}>{n.label}</DropdownMenuItem>
         ))}
         {status === 'signe' && (
-          <DropdownMenuItem onClick={genererAcompte}>Générer facture d&apos;acompte</DropdownMenuItem>
+          <>
+            <DropdownMenuItem onClick={genererAcompte}>Générer facture d&apos;acompte</DropdownMenuItem>
+            <DropdownMenuItem onClick={genererSolde}>Générer facture de solde</DropdownMenuItem>
+          </>
         )}
         <DropdownMenuItem className="text-destructive" onClick={onDelete}>Supprimer</DropdownMenuItem>
       </DropdownMenuContent>

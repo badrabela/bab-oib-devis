@@ -3,7 +3,8 @@ import { renderToStream } from '@react-pdf/renderer'
 import React from 'react'
 import { db } from '@/lib/db'
 import { getCompanyInfo } from '@/lib/company-info'
-import { DevisPdf } from '@/lib/pdf/devis-template'
+import { DocumentPdf } from '@/lib/pdf/document-template'
+import { loadCompanyLogo } from '@/lib/pdf/logo-loader'
 import type { Company } from '@/lib/types'
 
 export const runtime = 'nodejs'
@@ -18,14 +19,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!d) return new NextResponse('Devis introuvable', { status: 404 })
 
   const company = getCompanyInfo(d.company as Company)
-  // Cast nécessaire : @react-pdf/renderer typings ne reconnaissent pas
-  // les composants utilisateurs comme ReactElement<DocumentProps>.
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const element = React.createElement(DevisPdf as any, {
+  const element = React.createElement(DocumentPdf as any, {
+    mode: 'devis',
     data: {
       numero: d.numero,
       emisLe: d.emisLe,
       expireLe: d.expireLe,
+      validiteJours: d.validiteJours,
       objet: d.objet,
       client: d.client,
       lignes: d.lignes,
@@ -37,6 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       conditions: d.conditions,
       notes: d.notes,
       company,
+      logoSrc: loadCompanyLogo(d.company as Company),
     },
   })
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
