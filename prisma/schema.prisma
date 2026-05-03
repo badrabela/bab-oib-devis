@@ -255,6 +255,41 @@ model Commentaire {
 }
 
 // ================================================================
+// COMPTES EXTERNES (OAuth tokens — Gmail, etc.)
+// ================================================================
+model ExternalAccount {
+  id           String   @id @default(cuid())
+  provider     String   // 'gmail' | 'gcal' | ...
+  email        String   // adresse du compte connecté
+  accessToken  String
+  refreshToken String?
+  expiryDate   BigInt?  // timestamp ms
+  scope        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([provider, email])
+}
+
+// ================================================================
+// EMAILS IMPORTÉS (déduplication des syncs Gmail)
+// ================================================================
+model EmailImported {
+  id          String   @id @default(cuid())
+  provider    String   // 'gmail'
+  externalId  String   // messageId / threadId
+  subject     String?
+  fromAddress String?
+  receivedAt  DateTime
+  rapportId   String?  // si l'email a généré un rapport
+  clientId    String?  // si l'email a créé/lié un client
+  importedAt  DateTime @default(now())
+
+  @@unique([provider, externalId])
+  @@index([receivedAt])
+}
+
+// ================================================================
 // COMPTEURS (numérotation atomique des devis/factures)
 // ================================================================
 model Compteur {

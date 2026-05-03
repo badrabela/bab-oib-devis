@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Home,
   Smartphone,
+  Mail,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -34,6 +35,7 @@ const navItems = [
   { href: '/modeles', label: 'Modèles', icon: Files },
   { href: '/statistiques', label: 'Statistiques', icon: BarChart3 },
   { href: '/parametres', label: 'Paramètres', icon: Settings },
+  { href: '/gmail-sync', label: 'Sync Gmail', icon: Mail },
   { href: '/m', label: 'Vue terrain', icon: Smartphone },
 ]
 
