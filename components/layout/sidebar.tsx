@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Home,
+  Smartphone,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -33,6 +34,7 @@ const navItems = [
   { href: '/modeles', label: 'Modèles', icon: Files },
   { href: '/statistiques', label: 'Statistiques', icon: BarChart3 },
   { href: '/parametres', label: 'Paramètres', icon: Settings },
+  { href: '/m', label: 'Vue terrain', icon: Smartphone },
 ]
 
 function CompanyLogo({ company, collapsed }: { company: Company; collapsed: boolean }) {

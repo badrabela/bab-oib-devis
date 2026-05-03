@@ -10,6 +10,8 @@ const _geistMono = Geist_Mono({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: 'OIB / BAB AI Office — Gestion Devis & Factures',
   description: 'Application interne pour gérer rapports, devis et factures des sociétés OIB et BAB',
+  manifest: '/manifest.json',
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'OIB / BAB' },
   icons: {
     icon: [
       {

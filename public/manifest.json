@@ -1,0 +1,14 @@
+{
+  "name": "OIB / BAB Terrain",
+  "short_name": "OIB Terrain",
+  "description": "Application terrain pour gérer rapports, devis et factures OIB / BAB Assainissement",
+  "start_url": "/m",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0F1729",
+  "icons": [
+    { "src": "/icon-light-32x32.png", "sizes": "32x32", "type": "image/png" },
+    { "src": "/apple-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
