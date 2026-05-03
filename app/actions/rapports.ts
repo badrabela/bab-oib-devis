@@ -14,9 +14,10 @@ const UPLOADS_DIR = process.env.UPLOADS_DIR || './uploads'
 
 function detectType(filename: string): string {
   const f = filename.toLowerCase()
-  if (f.includes('spanc')) return 'SPANC'
-  if (f.includes('itv')) return 'ITV'
-  if (f.includes('etude') || f.includes('sol')) return 'EtudeSol'
+  if (f.includes('raccord') || f.includes('branchement') || f.includes('collectif') || f.includes('conformite_eu')) return 'ConformiteCollectif'
+  if (f.includes('spanc') || f.includes('anc') || f.includes('fosse') || f.includes('microstation')) return 'SPANC'
+  if (f.includes('itv') || f.includes('camera') || f.includes('caméra') || f.includes('inspection')) return 'ITV'
+  if (f.includes('etude') || f.includes('étude') || f.includes('geotech') || f.includes('géotech') || f.includes('sondage')) return 'EtudeSol'
   return 'Autre'
 }
 

@@ -9,7 +9,7 @@
 import type { Company } from '@/lib/types'
 
 export const EXTRACTION_JSON_SCHEMA = `{
-  "type": "SPANC | ITV | EtudeSol | Autre",
+  "type": "SPANC | ConformiteCollectif | ITV | EtudeSol | Autre",
   "client": {
     "nom": "string|null",
     "type": "particulier | pro | sci | mairie | null",
@@ -48,15 +48,25 @@ Je te donne un **rapport terrain** (SPANC, ITV, étude de sol ou autre) en pièc
 
 Ton job : **extraire les informations qui serviront à pré-remplir un devis** pour le client.
 
+## Distinction TYPE — c'est CRITIQUE
+
+- **SPANC** = Assainissement Non Collectif **uniquement**. Maison **NON raccordée** au réseau public (fosse toutes eaux, microstation, filtre à sable, tertre, lit d'épandage). Le contrôleur est un agent SPANC d'une collectivité.
+- **ConformiteCollectif** = Assainissement Collectif. Maison **raccordée (ou à raccorder)** au réseau public d'égout. Sujets : branchement public, séparatif EU/EP, conformité de raccordement, test à la fumée/colorant/étanchéité du branchement. Souvent commandé par la régie / mairie / vente immobilière.
+- **ITV** = Inspection Télévisée caméra. À utiliser uniquement si le rapport est centré sur l'inspection caméra (ANC ou collectif).
+- **EtudeSol** = étude géotechnique (perméabilité, sondages tarière) — préalable obligatoire à un dispositif ANC.
+- **Autre** = tout le reste.
+
+> Règle de désambiguïsation : si le rapport mentionne "raccordement", "branchement public", "séparatif EU/EP", "réseau collectif", "conformité de branchement" → c'est **ConformiteCollectif**, JAMAIS SPANC. Si le rapport mentionne "fosse", "microstation", "filtre à sable", "tertre", "épandage", "ANC" → c'est **SPANC**.
+
 ## Règles strictes
 
 1. **Réponds UNIQUEMENT en JSON valide**, conforme au schéma ci-dessous. Aucun texte avant ou après le JSON.
 2. **N'invente rien.** Si une info est absente du rapport, mets \`null\`.
 3. Pour \`travaux_proposes\` : déduis-les des recommandations du rapport. Estime des **prix HT marché France 2025-2026** uniquement si tu en es sûr ; sinon laisse \`prixUnitHT\` à 0 (Badr complétera).
 4. **Ne mentionne JAMAIS d'urgence 24h/24 ou intervention rapide** (BAB ne fait pas d'urgence — sous-traitée). Le métier réel = mise en conformité, travaux planifiés.
-5. Pour \`conformite\` : déduis-la des conclusions du rapport (pour SPANC notamment).
-6. Pour \`objet_devis\` : phrase courte qui décrira le devis (ex. "Mise en conformité réseau EU", "Réhabilitation fosse toutes eaux", "Inspection ITV avec rapport").
-7. Pour le **client** : extrais le nom du propriétaire / titulaire du rapport, pas l'inspecteur SPANC.
+5. Pour \`conformite\` : déduis-la des conclusions du rapport.
+6. Pour \`objet_devis\` : phrase courte qui décrira le devis (ex. "Mise en conformité raccordement collectif", "Réhabilitation fosse toutes eaux", "Inspection ITV avec rapport").
+7. Pour le **client** : extrais le nom du **propriétaire / titulaire** du rapport, pas l'inspecteur ni la collectivité.
 
 ## Schéma JSON attendu
 

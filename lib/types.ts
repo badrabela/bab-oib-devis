@@ -4,7 +4,13 @@ import { z } from 'zod'
 export const COMPANIES = ['OIB', 'BAB'] as const
 export type Company = (typeof COMPANIES)[number]
 
-export const RAPPORT_TYPES = ['SPANC', 'ITV', 'EtudeSol', 'Autre'] as const
+// SPANC          = contrôle ANC (Service Public d'Assainissement Non Collectif),
+//                  uniquement maisons non raccordées au réseau public (fosses, microstations)
+// ConformiteCollectif = raccordement au réseau public d'égout (séparatif EU/EP, branchement)
+// ITV            = inspection télévisée (peut s'appliquer aux deux régimes)
+// EtudeSol       = étude géotechnique (souvent pour dimensionner ANC)
+// Autre          = tout le reste
+export const RAPPORT_TYPES = ['SPANC', 'ConformiteCollectif', 'ITV', 'EtudeSol', 'Autre'] as const
 export type RapportType = (typeof RAPPORT_TYPES)[number]
 
 export const RAPPORT_STATUSES = ['non_traite', 'traite', 'archive'] as const

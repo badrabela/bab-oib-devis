@@ -39,7 +39,8 @@ export default async function NouveauDevisPage({ searchParams }: { searchParams:
         company: r.company as Company,
         rapportId: r.id,
         clientId: r.clientId || '',
-        objet: r.type === 'SPANC' ? 'Mise en conformité suite contrôle SPANC'
+        objet: r.type === 'SPANC' ? 'Mise en conformité installation ANC suite contrôle SPANC'
+          : r.type === 'ConformiteCollectif' ? 'Mise en conformité raccordement assainissement collectif'
           : r.type === 'ITV' ? 'Travaux suite inspection ITV'
           : r.type === 'EtudeSol' ? 'Travaux suite étude de sol'
           : 'Intervention',
