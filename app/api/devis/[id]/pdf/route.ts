@@ -1,0 +1,51 @@
+import { NextResponse } from 'next/server'
+import { renderToStream } from '@react-pdf/renderer'
+import React from 'react'
+import { db } from '@/lib/db'
+import { getCompanyInfo } from '@/lib/company-info'
+import { DevisPdf } from '@/lib/pdf/devis-template'
+import type { Company } from '@/lib/types'
+
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const d = await db.devis.findUnique({
+    where: { id },
+    include: { client: true, lignes: { orderBy: { position: 'asc' } } },
+  })
+  if (!d) return new NextResponse('Devis introuvable', { status: 404 })
+
+  const company = getCompanyInfo(d.company as Company)
+  // Cast nécessaire : @react-pdf/renderer typings ne reconnaissent pas
+  // les composants utilisateurs comme ReactElement<DocumentProps>.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const element = React.createElement(DevisPdf as any, {
+    data: {
+      numero: d.numero,
+      emisLe: d.emisLe,
+      expireLe: d.expireLe,
+      objet: d.objet,
+      client: d.client,
+      lignes: d.lignes,
+      tauxTVA: d.tauxTVA,
+      montantHT: d.montantHT,
+      montantTVA: d.montantTVA,
+      montantTTC: d.montantTTC,
+      acompteRate: d.acompteRate,
+      conditions: d.conditions,
+      notes: d.notes,
+      company,
+    },
+  })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const stream = await renderToStream(element as any)
+
+  return new NextResponse(stream as unknown as ReadableStream, {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="${d.numero}.pdf"`,
+    },
+  })
+}

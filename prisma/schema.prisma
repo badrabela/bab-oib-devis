@@ -1,0 +1,240 @@
+// Schéma OIB / BAB AI Office
+// SQLite pour démarrer ; bascule Postgres = changer provider + DATABASE_URL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Company {
+  OIB
+  BAB
+}
+
+// ================================================================
+// CLIENTS
+// ================================================================
+model Client {
+  id          String   @id @default(cuid())
+  company     String   // 'OIB' | 'BAB' (enum simulé pour SQLite)
+  type        String   @default("particulier") // particulier | pro | sci | mairie
+  nom         String
+  email       String?
+  telephone   String?
+  adresse     String?
+  codePostal  String?
+  ville       String?
+  siren       String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rapports    Rapport[]
+  devis       Devis[]
+  factures    Facture[]
+
+  @@index([company])
+  @@index([nom])
+}
+
+// ================================================================
+// RAPPORTS (PDF terrain : SPANC, ITV, étude de sol, …)
+// ================================================================
+model Rapport {
+  id            String   @id @default(cuid())
+  company       String   // OIB | BAB
+  filename      String
+  storagePath   String   // chemin disque ou clé S3/Supabase
+  mimeType      String
+  sizeBytes     Int
+  type          String   // SPANC | ITV | EtudeSol | Autre
+  status        String   @default("non_traite") // non_traite | traite | archive
+  receivedAt    DateTime @default(now())
+
+  // Résultat de l'extraction IA
+  extractionRaw  String?  // JSON brut renvoyé par l'IA
+  extractionDone Boolean  @default(false)
+  extractionAt   DateTime?
+  extractionError String?
+
+  // Champs utiles surfacés depuis l'extraction
+  clientNom     String?
+  adresse       String?
+  ville         String?
+  codePostal    String?
+  resume        String?
+  recommandations String? // JSON array de strings
+
+  client    Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientId  String?
+  devis     Devis[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([company, status])
+  @@index([receivedAt])
+}
+
+// ================================================================
+// DEVIS
+// ================================================================
+model Devis {
+  id          String   @id @default(cuid())
+  numero      String   @unique // OIB-2026-0319, BAB-2026-0043
+  company     String
+  status      String   @default("brouillon") // brouillon | envoye | signe | refuse | expire
+  objet       String
+
+  // Montants (calculés mais persistés pour cohérence rapports)
+  montantHT   Float    @default(0)
+  tauxTVA     Float    @default(20)
+  montantTVA  Float    @default(0)
+  montantTTC  Float    @default(0)
+  acompteRate Float    @default(30) // %
+
+  // Mentions
+  conditions  String?
+  notes       String?
+  validiteJours Int    @default(30)
+
+  // Workflow
+  emisLe      DateTime @default(now())
+  envoyeLe    DateTime?
+  signeLe     DateTime?
+  expireLe    DateTime?
+
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+
+  rapport     Rapport? @relation(fields: [rapportId], references: [id], onDelete: SetNull)
+  rapportId   String?
+
+  lignes      LigneDevis[]
+  factures    Facture[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([company, status])
+  @@index([numero])
+}
+
+model LigneDevis {
+  id          String  @id @default(cuid())
+  devis       Devis   @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  devisId     String
+  position    Int     @default(0)
+  designation String
+  description String?
+  quantite    Float   @default(1)
+  unite       String  @default("u") // u, m², m³, h, forfait
+  prixUnitHT  Float   @default(0)
+  remisePct   Float   @default(0)
+  totalHT     Float   @default(0)
+
+  @@index([devisId])
+}
+
+// ================================================================
+// FACTURES
+// ================================================================
+model Facture {
+  id          String   @id @default(cuid())
+  numero      String   @unique // FA-OIB-2026-0158
+  company     String
+  type        String   @default("acompte") // acompte | solde | totale | avoir
+  status      String   @default("brouillon") // brouillon | envoyee | payee | en_retard | annulee
+
+  montantHT   Float    @default(0)
+  tauxTVA     Float    @default(20)
+  montantTVA  Float    @default(0)
+  montantTTC  Float    @default(0)
+
+  emisLe      DateTime @default(now())
+  envoyeeLe   DateTime?
+  echeanceLe  DateTime?
+  payeeLe     DateTime?
+
+  notes       String?
+
+  client      Client   @relation(fields: [clientId], references: [id])
+  clientId    String
+  devis       Devis?   @relation(fields: [devisId], references: [id], onDelete: SetNull)
+  devisId     String?
+
+  paiements   Paiement[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([company, status])
+  @@index([numero])
+}
+
+// ================================================================
+// PAIEMENTS
+// ================================================================
+model Paiement {
+  id          String   @id @default(cuid())
+  reference   String   @unique // PAY-2026-0089
+  company     String
+  montant     Float
+  methode     String   // virement | cheque | carte | especes
+  recuLe      DateTime @default(now())
+  status      String   @default("valide") // en_attente | valide | refuse
+  notes       String?
+
+  facture     Facture  @relation(fields: [factureId], references: [id])
+  factureId   String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([company])
+}
+
+// ================================================================
+// MODÈLES DE DOCUMENTS
+// ================================================================
+model ModeleDocument {
+  id          String   @id @default(cuid())
+  company     String?  // null = global, OIB, BAB
+  nom         String
+  type        String   // devis | facture
+  description String?
+  contenu     String   // JSON sérialisé : lignes par défaut, conditions, etc.
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ================================================================
+// SIGNATAIRES (pour blocs signature dans PDF)
+// ================================================================
+model Signataire {
+  id        String   @id @default(cuid())
+  company   String
+  nom       String
+  role      String
+  email     String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ================================================================
+// COMPTEURS (numérotation atomique des devis/factures)
+// ================================================================
+model Compteur {
+  id        String  @id @default(cuid())
+  company   String
+  type      String  // devis | facture | paiement
+  annee     Int
+  valeur    Int     @default(0)
+
+  @@unique([company, type, annee])
+}
