@@ -8,6 +8,7 @@ import {
   openai, OPENAI_VISION_MODEL,
 } from './llm'
 import { buildRapportDisplayName } from '@/lib/rapport-naming'
+import { CATALOG } from '@/lib/catalog'
 
 // Schéma de sortie attendu de l'IA
 export const ZExtraction = z.object({
@@ -38,6 +39,12 @@ export const ZExtraction = z.object({
 })
 export type Extraction = z.infer<typeof ZExtraction>
 
+// Catalogue compact injecté dans le prompt système pour que l'IA pioche
+// dans des prestations standardisées au lieu d'inventer.
+const CATALOG_HINT = CATALOG.map((p) =>
+  `- "${p.designation}" [${p.categorie}/${p.unite}] : bas ${p.prixBas}€ / moyen ${p.prixMoyen}€ / haut ${p.prixHaut}€`
+).join('\n')
+
 const SYSTEM_PROMPT = `Tu es un expert métier en assainissement français qui assiste deux entreprises (OIB, BAB).
 Ton rôle : lire un rapport terrain (PDF ou image) et extraire les informations qui serviront à pré-remplir un DEVIS.
 
@@ -53,10 +60,22 @@ Règle de désambiguïsation : si le rapport mentionne "raccordement", "branchem
 Règles générales :
 - Réponds UNIQUEMENT en JSON valide, conforme au schéma. Aucun texte avant ou après.
 - N'invente pas. Si une info est absente, mets null.
-- Pour les travaux proposés : déduis-les des recommandations du rapport. Estime des prix HT marché France 2025-2026 si tu es sûr ; sinon laisse prixUnitHT_estime à null.
+- Pour les travaux proposés : pioche **autant que possible** dans le CATALOGUE OIB/BAB ci-dessous. Reprends les designations EXACTES pour matcher les prestations facturables. Pour le prix : par défaut prends "moyen" ; si chantier complexe (accès difficile, dalle béton, profondeur, sous nappe) prends "haut" ; si cas simple (terrain meuble, accès facile) prends "bas".
 - Ne mentionne JAMAIS d'urgence 24h/24 ni d'intervention rapide (BAB ne fait pas d'urgence — sous-traitée). Métier réel : mise en conformité, travaux planifiés.
 - conformite : déduis-la des conclusions du rapport.
-- Pour le client : extrais le NOM DU PROPRIÉTAIRE / titulaire du rapport, pas l'inspecteur ni la collectivité.`
+- Pour le client : extrais le NOM DU PROPRIÉTAIRE / titulaire du rapport, pas l'inspecteur ni la collectivité.
+
+## Traductions désordres → prestations
+- "Descente EP raccordée EU" → "Séparation et détournement descente EP"
+- "Regard de façade absent" / "regard limite propriété manquant" → "Création regard EU 40×40 cm + tampon B125"
+- "Canalisation EU fissurée" → "Fourniture + pose PVC CR8 Ø160" + ouverture tranchée + remblai
+- "Siphon de sol raccordé EU" → "Condamnation siphon de sol raccordé EU"
+- "Fosse pleine / non conforme" → vidange + neutralisation + microstation OU filtre à sable
+- "Infiltration en nappe" → poste de relevage / pompe ANC
+- Pour réparation canalisation : ajoute SYSTÉMATIQUEMENT ouverture tranchée + remblai en plus du tube
+
+## Catalogue OIB/BAB (utiliser ces designations EXACTEMENT)
+${CATALOG_HINT}`
 
 const SCHEMA_TEXT = JSON.stringify(
   {

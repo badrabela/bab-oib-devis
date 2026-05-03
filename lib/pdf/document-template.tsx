@@ -178,6 +178,23 @@ const s = StyleSheet.create({
   piedTitre: { fontFamily: 'Helvetica-Bold', fontSize: 11 },
   piedSous: { fontSize: 8, color: GRIS_TXT, marginTop: 3 },
 
+  // Filigrane ACQUITTÉE
+  watermarkBox: {
+    position: 'absolute',
+    top: '40%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    transform: 'rotate(-22deg)',
+  },
+  watermarkText: {
+    fontSize: 90,
+    fontFamily: 'Helvetica-Bold',
+    color: '#16A34A',
+    opacity: 0.18,
+    letterSpacing: 4,
+  },
+
   // Footer (chaque page)
   footer: { position: 'absolute', left: PAGE_PAD_LEFT, right: PAGE_PAD_RIGHT, bottom: 18 },
   footerFiletEpais: { height: 1.6 },
@@ -528,6 +545,12 @@ export function DocumentPdf({ data, mode }: { data: DocumentPdfData; mode: Docum
   return (
     <Document title={titre} author={data.company.raisonSociale}>
       <Page size="A4" style={s.page}>
+        {/* Filigrane ACQUITTÉE en diagonale (mode acquittee uniquement) */}
+        {mode === 'acquittee' && (
+          <View style={s.watermarkBox} fixed>
+            <Text style={s.watermarkText}>ACQUITTÉE</Text>
+          </View>
+        )}
         <Header data={data} mode={mode} />
         <BlocsClientChantier data={data} />
         <Tableau data={data} />

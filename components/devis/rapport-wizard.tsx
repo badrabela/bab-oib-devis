@@ -10,7 +10,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Sparkles, Check, AlertTriangle, MapPin, User, FileText, Loader2, ClipboardCheck, Plus } from 'lucide-react'
+import { Sparkles, Check, AlertTriangle, MapPin, User, FileText, Loader2, ClipboardCheck, Plus, Settings2 } from 'lucide-react'
+import { Slider } from '@/components/ui/slider'
 import { createDevisFromRapport, type RapportSummary } from '@/app/actions/devis-from-rapport'
 import { type RapportType, RAPPORT_TYPES } from '@/lib/types'
 import { toast } from 'sonner'
@@ -58,6 +59,10 @@ export function RapportWizard({ summary, clients }: Props) {
   )
   const [acompteRate, setAcompteRate] = useState<string>('50') // 50% par défaut
 
+  // Paramètres chantier (sliders qui ajustent les prix)
+  const [complexite, setComplexite] = useState<'simple' | 'moyen' | 'complexe'>('moyen')
+  const [coefAjustement, setCoefAjustement] = useState<number>(100) // % des prix (100 = inchangé)
+
   function generate() {
     if (clientChoice === 'existing' && !existingClientId) {
       toast.error('Sélectionne un client ou crée-en un nouveau')
@@ -82,6 +87,8 @@ export function RapportWizard({ summary, clients }: Props) {
         objet,
         tauxTVA: Number(tauxTVA),
         acompteRate: Number(acompteRate),
+        complexite,
+        coefAjustement: coefAjustement / 100,
       })
       if (!r.ok) { toast.error(r.error); return }
       const msg = r.data.aConfirmer > 0
@@ -325,6 +332,47 @@ export function RapportWizard({ summary, clients }: Props) {
                   </div>
                 ))}
               </RadioGroup>
+            </div>
+          </div>
+
+          {/* Q6 — Paramètres chantier (complexité + coefficient ajustement) */}
+          <div className="rounded-lg border bg-muted/30 p-4 space-y-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Settings2 className="h-4 w-4 text-[#003A70]" />
+              <Label className="text-sm font-medium">6. Ajuster selon le chantier</Label>
+            </div>
+
+            <div>
+              <Label className="text-xs text-muted-foreground">Complexité du chantier</Label>
+              <RadioGroup value={complexite} onValueChange={(v) => setComplexite(v as 'simple' | 'moyen' | 'complexe')} className="mt-2 grid grid-cols-3 gap-2">
+                {(['simple', 'moyen', 'complexe'] as const).map((c) => (
+                  <div key={c} className="flex items-center space-x-2 p-2 rounded border has-[:checked]:border-[#003A70] has-[:checked]:bg-[#003A70]/5">
+                    <RadioGroupItem value={c} id={`cplx-${c}`} />
+                    <Label htmlFor={`cplx-${c}`} className="text-sm cursor-pointer capitalize">{c}</Label>
+                  </div>
+                ))}
+              </RadioGroup>
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Pioche dans la fourchette du catalogue : prix bas / moyen / haut.
+              </p>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <Label className="text-xs text-muted-foreground">Coefficient d&apos;ajustement global</Label>
+                <span className="text-sm font-mono font-bold text-[#003A70]">{coefAjustement}%</span>
+              </div>
+              <Slider
+                value={[coefAjustement]}
+                onValueChange={(v) => setCoefAjustement(v[0])}
+                min={70} max={150} step={5}
+                className="mt-2"
+              />
+              <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
+                <span>−30% (remise)</span>
+                <span>100% (prix catalogue)</span>
+                <span>+50% (urgence/contrainte)</span>
+              </div>
             </div>
           </div>
 

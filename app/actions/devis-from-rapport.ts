@@ -106,6 +106,8 @@ interface CompletionInput {
   acompteRate?: number               // 30, 50, 70
   validiteJours?: number             // 30, 60, 90
   tauxTVA?: number                   // 10, 20
+  complexite?: 'simple' | 'moyen' | 'complexe'  // pioche dans fourchette catalogue
+  coefAjustement?: number            // 0.7 à 1.5, multiplicateur global appliqué après
 }
 
 /**
@@ -155,8 +157,20 @@ export async function createDevisFromRapport(input: CompletionInput): Promise<Ac
   const acompteRate = input.acompteRate ?? 50 // 50% par défaut
   const validiteJours = input.validiteJours ?? 30
 
+  // Catalogue : si la prestation matche, on pioche dans la fourchette selon complexité
+  const { findPrestation, priceForComplexite } = await import('@/lib/catalog')
+  const complexite = input.complexite || 'moyen'
+  const coef = input.coefAjustement ?? 1
+
   const lignes = lignesSrc.map((t, i) => {
-    const prix = t.prixUnitHT_estime ?? 0
+    let prix = t.prixUnitHT_estime ?? 0
+    // Si on trouve la prestation dans le catalogue, on PRÉFÈRE le prix catalogue
+    // ajusté à la complexité (plus fiable que l'estimation IA brute)
+    const match = findPrestation(t.designation)
+    if (match) prix = priceForComplexite(match, complexite)
+    // Coefficient global d'ajustement (ex: 110% pour ajout 10% urgence/contrainte)
+    if (coef !== 1) prix = Math.round(prix * coef)
+
     const qte = t.quantite ?? 1
     return {
       position: i,
