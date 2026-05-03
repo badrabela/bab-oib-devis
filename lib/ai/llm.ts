@@ -29,7 +29,9 @@ export function anthropic(): Anthropic {
   return _anthropic
 }
 
-export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022'
+// Modèle par défaut : Claude Haiku 4.5 (rapide, économique, vision + PDF natif).
+// Pour plus de qualité d'extraction sur des rapports complexes : claude-sonnet-4-6.
+export const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5-20251001'
 export const ANTHROPIC_VISION_MODEL = process.env.ANTHROPIC_VISION_MODEL || ANTHROPIC_MODEL
 
 // ---------- OpenAI ----------

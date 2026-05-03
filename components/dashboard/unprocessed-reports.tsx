@@ -35,14 +35,14 @@ export function UnprocessedReports({ rapports, totalCount }: { rapports: Rapport
           <p className="text-sm text-muted-foreground py-6 text-center">Aucun rapport en attente. 🎉</p>
         )}
         {rapports.map((r) => (
-          <Link key={r.id} href={`/rapports/${r.id}`} className="flex items-center gap-4 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
-            <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-red-100">
+          <div key={r.id} className="flex items-center gap-4 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors">
+            <Link href={`/rapports/${r.id}`} className="flex items-center justify-center w-10 h-10 rounded-lg bg-red-100">
               <FileText className="h-5 w-5 text-red-600" />
-            </div>
-            <div className="flex-1 min-w-0">
+            </Link>
+            <Link href={`/rapports/${r.id}`} className="flex-1 min-w-0 hover:underline">
               <p className="text-sm font-medium truncate">{r.displayName || r.filename}</p>
               <p className="text-xs text-muted-foreground">{r.type}</p>
-            </div>
+            </Link>
             <div className="hidden md:block min-w-[140px]">
               <p className="text-sm font-medium">{r.client?.nom || r.clientNom || '—'}</p>
               <p className="text-xs text-muted-foreground">{r.ville || ''}</p>
@@ -57,7 +57,7 @@ export function UnprocessedReports({ rapports, totalCount }: { rapports: Rapport
             <Button asChild size="sm" className="bg-[#003A70] hover:bg-[#003A70]/90">
               <Link href={`/devis/nouveau?rapportId=${r.id}`}>Générer devis</Link>
             </Button>
-          </Link>
+          </div>
         ))}
       </CardContent>
     </Card>
