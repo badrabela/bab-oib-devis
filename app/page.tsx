@@ -9,6 +9,10 @@ import { db } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
+async function safeCount<T>(p: Promise<T>): Promise<T | 0> {
+  try { return await p } catch { return 0 as T | 0 }
+}
+
 async function loadDashboard() {
   const now = new Date()
   const debutMois = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -32,17 +36,17 @@ async function loadDashboard() {
     db.rapport.count({ where: { status: 'non_traite' } }),
     db.devis.findMany({ orderBy: { emisLe: 'desc' }, take: 5, include: { client: true } }),
     db.rapport.findMany({ where: { status: 'non_traite' }, orderBy: { receivedAt: 'desc' }, take: 5, include: { client: true } }),
-    // Cockpit data
-    db.rapport.count({ where: { receivedAt: { gte: aujourdhui0h } } }),
+    // Cockpit data — safeCount pour ne pas crasher si la colonne n'existe pas (migration manquante)
+    safeCount(db.rapport.count({ where: { receivedAt: { gte: aujourdhui0h } } })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (db.rapport as any).count({ where: { workflowStatus: 'infos_manquantes' } }),
+    safeCount((db.rapport as any).count({ where: { workflowStatus: 'infos_manquantes' } })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (db.rapport as any).count({ where: { workflowStatus: 'a_chiffrer' } }),
-    db.devis.count({ where: { status: 'brouillon' } }),
+    safeCount((db.rapport as any).count({ where: { workflowStatus: 'a_chiffrer' } })),
+    safeCount(db.devis.count({ where: { status: 'brouillon' } })),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (db.rapport as any).count({ where: { workflowStatus: 'pret_a_envoyer' } }),
-    db.devis.count({ where: { status: 'envoye', envoyeLe: { lt: il_y_a_3j } } }),
-    db.facture.count({ where: { status: { in: ['envoyee', 'en_retard'] }, echeanceLe: { lt: il_y_a_15j } } }),
+    safeCount((db.rapport as any).count({ where: { workflowStatus: 'pret_a_envoyer' } })),
+    safeCount(db.devis.count({ where: { status: 'envoye', envoyeLe: { lt: il_y_a_3j } } })),
+    safeCount(db.facture.count({ where: { status: { in: ['envoyee', 'en_retard'] }, echeanceLe: { lt: il_y_a_15j } } })),
   ])
 
   // Construire la liste des items cockpit (tri par urgence/priorité)
