@@ -10,10 +10,14 @@ import { listClients } from '@/app/actions/clients'
 import { ReextractButton } from '@/components/devis/reextract-button'
 import { PasteExtractionCard } from '@/components/devis/paste-extraction-card'
 import { RapportWizard } from '@/components/devis/rapport-wizard'
+import { WorkflowSelector } from '@/components/devis/workflow-badge'
+import { CommentairesThread } from '@/components/devis/commentaires-thread'
 import { buildExtractionPrompt } from '@/lib/ai/extraction-prompt'
 import { isLlmConfigured } from '@/lib/ai/llm'
 import { getRapportSummary } from '@/app/actions/devis-from-rapport'
+import { listCommentaires } from '@/app/actions/workflow'
 import type { Company } from '@/lib/types'
+import type { WorkflowStatus } from '@/lib/workflow'
 
 export default async function RapportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -21,11 +25,14 @@ export default async function RapportDetailPage({ params }: { params: Promise<{ 
   if (!r) notFound()
   const hasLlm = isLlmConfigured()
   const prompt = buildExtractionPrompt(r.company as Company)
-  const [summary, allClients] = await Promise.all([
+  const [summary, allClients, commentaires] = await Promise.all([
     getRapportSummary(id),
     listClients(r.company as Company),
+    listCommentaires({ rapportId: id }),
   ])
   const clientOpts = allClients.map((c) => ({ id: c.id, nom: c.nom }))
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const workflow = ((r as any).workflowStatus || 'rapport_recu') as WorkflowStatus
 
   return (
     <MainLayout>
@@ -42,11 +49,14 @@ export default async function RapportDetailPage({ params }: { params: Promise<{ 
               {r.displayName && r.displayName !== r.filename && ` · fichier original : ${r.filename}`}
             </p>
           </div>
-          <div className="flex gap-2">
-            <Button asChild variant="outline">
-              <Link href={`/api/rapports/${r.id}/file`} target="_blank"><FileText className="h-4 w-4 mr-2" />Voir PDF</Link>
-            </Button>
-            <ReextractButton rapportId={r.id} />
+          <div className="flex flex-col items-end gap-2">
+            <WorkflowSelector rapportId={r.id} current={workflow} />
+            <div className="flex gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/api/rapports/${r.id}/file`} target="_blank"><FileText className="h-4 w-4 mr-2" />Voir PDF</Link>
+              </Button>
+              <ReextractButton rapportId={r.id} />
+            </div>
           </div>
         </div>
 
@@ -57,6 +67,8 @@ export default async function RapportDetailPage({ params }: { params: Promise<{ 
 
         {/* Wizard principal : résumé visuel + questions + génération */}
         {summary && <RapportWizard summary={summary} clients={clientOpts} />}
+
+        <CommentairesThread rapportId={r.id} initial={commentaires} defaultRole="bureau" />
 
         {r.devis.length > 0 && (
           <Card className="border-0 shadow-sm">

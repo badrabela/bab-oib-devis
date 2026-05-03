@@ -53,8 +53,11 @@ model Rapport {
   storagePath   String   // chemin disque ou clé S3/Supabase
   mimeType      String
   sizeBytes     Int
-  type          String   // SPANC | ITV | EtudeSol | Autre
-  status        String   @default("non_traite") // non_traite | traite | archive
+  type          String   // SPANC | ConformiteCollectif | ITV | EtudeSol | Autre
+  status        String   @default("non_traite") // non_traite | traite | archive (statut DB historique)
+  workflowStatus String  @default("rapport_recu") // workflow terrain/bureau (voir lib/workflow.ts)
+  notesTerrain  String?  // notes du frère sur le terrain
+  notesBureau   String?  // notes de Badr au bureau
   receivedAt    DateTime @default(now())
 
   // Résultat de l'extraction IA
@@ -227,6 +230,28 @@ model Signataire {
   email     String
   isDefault Boolean  @default(false)
   createdAt DateTime @default(now())
+}
+
+// ================================================================
+// COMMENTAIRES (collaboration bureau/terrain sur un dossier)
+// ================================================================
+model Commentaire {
+  id        String   @id @default(cuid())
+  // Cible du commentaire (un seul des 2 doit être renseigné)
+  rapportId String?
+  devisId   String?
+  // Auteur
+  auteur    String   // 'badr' | 'oussama' | nom libre
+  role      String   @default("bureau") // bureau | terrain
+  // Type
+  type      String   @default("note") // note | question | reponse | validation | refus
+  texte     String
+
+  createdAt DateTime @default(now())
+
+  @@index([rapportId])
+  @@index([devisId])
+  @@index([createdAt])
 }
 
 // ================================================================

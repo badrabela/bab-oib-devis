@@ -85,7 +85,7 @@ export default async function DossiersPage({ searchParams }: { searchParams: Pro
                   const lastAction = [d.signeLe, d.envoyeLe, d.emisLe].filter(Boolean)[0] || d.emisLe
                   return (
                     <TableRow key={d.id} className="hover:bg-muted/50">
-                      <TableCell className="font-medium"><Link href={`/devis/${d.id}`} className="hover:underline">{d.numero}</Link></TableCell>
+                      <TableCell className="font-medium"><Link href={`/dossiers/${d.id}`} className="hover:underline">{d.numero}</Link></TableCell>
                       <TableCell>{d.client.nom}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
