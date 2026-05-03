@@ -45,10 +45,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const stream = await renderToStream(element as any)
 
+  // Nom de fichier : OIB-2026-0319_DUPONT.pdf
+  const cleanNom = d.client.nom
+    .replace(/^(M\.|Mme|Mlle|Mr|Madame|Monsieur)\s+/i, '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .join('-')
+    .replace(/[^A-Za-z0-9_-]/g, '')
+    .toUpperCase() || 'CLIENT'
+  const filename = `${d.numero}_${cleanNom}.pdf`
+
   return new NextResponse(stream as unknown as ReadableStream, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="${d.numero}.pdf"`,
+      'Content-Disposition': `inline; filename="${filename}"`,
     },
   })
 }

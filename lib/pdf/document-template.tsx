@@ -24,8 +24,16 @@ const GRIS_BG    = '#F7F8FA'
 const GRIS_LIG   = '#DEE2E8'
 const BLEU_FONCE = '#002244'
 
-const fmt = (n: number) =>
-  new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' €'
+// React-PDF rend mal l'espace insécable étroit ( ) que met Intl.NumberFormat
+// → on formate à la main : 1 234,56 €
+function fmt(n: number): string {
+  const sign = n < 0 ? '-' : ''
+  const abs = Math.abs(n)
+  const fixed = abs.toFixed(2)
+  const [intPart, decPart] = fixed.split('.')
+  const withSpaces = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+  return `${sign}${withSpaces},${decPart} €`
+}
 
 const fmtDate = (d: Date) => new Intl.DateTimeFormat('fr-FR').format(new Date(d))
 
@@ -108,12 +116,14 @@ const s = StyleSheet.create({
   specialite: { fontSize: 6.5, color: GRIS_MOY, fontStyle: 'italic', textAlign: 'center', marginTop: 6, marginBottom: 14 },
 
   // Blocs client / chantier
-  blocsRow: { flexDirection: 'row', gap: 18 },
-  bloc: { flex: 1, backgroundColor: GRIS_BG, padding: 10 },
-  blocFiletTop: { height: 2.2, marginBottom: 0 },
-  blocLabel: { fontFamily: 'Helvetica-Bold', fontSize: 8.5, marginBottom: 4 },
-  blocTxt: { fontSize: 7.5, lineHeight: 1.45 },
-  blocNom: { fontFamily: 'Helvetica-Bold', fontSize: 8 },
+  blocsRow: { flexDirection: 'row', gap: 18, marginBottom: 4 },
+  blocCol: { flex: 1, flexDirection: 'column' },
+  bloc: { backgroundColor: GRIS_BG, padding: 10, flexDirection: 'column' },
+  blocFiletTop: { height: 2.2 },
+  blocLabel: { fontFamily: 'Helvetica-Bold', fontSize: 8.5, marginBottom: 6 },
+  blocLine: { fontSize: 7.5, lineHeight: 1.4, marginBottom: 1 },
+  blocNom: { fontFamily: 'Helvetica-Bold', fontSize: 8.5, marginBottom: 2 },
+  blocMuted: { fontSize: 7, color: GRIS_MOY, marginTop: 2 },
 
   // Tableau prestations
   table: { marginTop: 14 },
@@ -151,14 +161,15 @@ const s = StyleSheet.create({
 
   // Signature (devis)
   sigRow: { flexDirection: 'row', marginTop: 16, gap: 14 },
-  sigGauche: { flex: 1.18, padding: 10 },
-  sigDroite: { flex: 1, padding: 10 },
-  sigGaucheTitre: { fontFamily: 'Helvetica-Bold', fontSize: 9 },
+  sigCol: { flex: 1, flexDirection: 'column' },
+  sigGauche: { padding: 10, flexDirection: 'column' },
+  sigDroite: { padding: 10, flexDirection: 'column' },
+  sigGaucheTitre: { fontFamily: 'Helvetica-Bold', fontSize: 10 },
   sigGaucheSub: { fontSize: 6.5, color: GRIS_MOY, marginTop: 4 },
-  sigGaucheSpace: { height: 70 },
-  sigDroiteNom: { fontFamily: 'Helvetica-Bold', fontSize: 9, textAlign: 'center' },
-  sigDroiteLine: { fontSize: 7, textAlign: 'center', marginTop: 2 },
-  sigDroiteItalic: { fontSize: 7, color: GRIS_MOY, fontStyle: 'italic', textAlign: 'center', marginTop: 4 },
+  sigGaucheSpace: { height: 56 },
+  sigDroiteNom: { fontFamily: 'Helvetica-Bold', fontSize: 9, textAlign: 'center', marginBottom: 4 },
+  sigDroiteLine: { fontSize: 7, textAlign: 'center', marginBottom: 1 },
+  sigDroiteItalic: { fontSize: 7, color: GRIS_MOY, fontStyle: 'italic', textAlign: 'center', marginTop: 6 },
 
   // Pied facture
   piedFiletTop: { height: 2.2, marginTop: 16 },
@@ -236,32 +247,31 @@ function Header({ data, mode }: { data: DocumentPdfData; mode: DocumentMode }) {
 
 function BlocsClientChantier({ data }: { data: DocumentPdfData }) {
   const c = data.company
-  const adresseClient = [
-    data.client.adresse,
-    [data.client.codePostal, data.client.ville].filter(Boolean).join(' '),
-  ].filter(Boolean)
-  const adresseChantier = data.chantierAdresse || adresseClient.join(' · ')
+  const cpVille = [data.client.codePostal, data.client.ville].filter(Boolean).join(' ')
+  const adresseChantier = data.chantierAdresse
+    || [data.client.adresse, cpVille].filter(Boolean).join(' · ')
 
   return (
     <View style={s.blocsRow}>
-      <View style={{ flex: 1 }}>
+      <View style={s.blocCol}>
         <View style={[s.blocFiletTop, { backgroundColor: c.couleurP }]} />
         <View style={s.bloc}>
           <Text style={[s.blocLabel, { color: c.couleurP }]}>CLIENT</Text>
-          <Text style={[s.blocTxt, s.blocNom]}>{data.client.nom}</Text>
-          {adresseClient.map((l, i) => <Text key={i} style={s.blocTxt}>{l}</Text>)}
-          {data.client.telephone && <Text style={s.blocTxt}>Tél : {data.client.telephone}</Text>}
-          {data.client.email && <Text style={s.blocTxt}>{data.client.email}</Text>}
-          {data.client.siren && <Text style={[s.blocTxt, { color: GRIS_MOY }]}>SIREN : {data.client.siren}</Text>}
+          <Text style={s.blocNom}>{data.client.nom}</Text>
+          {data.client.adresse ? <Text style={s.blocLine}>{data.client.adresse}</Text> : null}
+          {cpVille ? <Text style={s.blocLine}>{cpVille}</Text> : null}
+          {data.client.telephone ? <Text style={s.blocLine}>Tél : {data.client.telephone}</Text> : null}
+          {data.client.email ? <Text style={s.blocLine}>{data.client.email}</Text> : null}
+          {data.client.siren ? <Text style={s.blocMuted}>SIREN : {data.client.siren}</Text> : null}
         </View>
       </View>
 
-      <View style={{ flex: 1 }}>
+      <View style={s.blocCol}>
         <View style={[s.blocFiletTop, { backgroundColor: c.couleurS }]} />
         <View style={s.bloc}>
           <Text style={[s.blocLabel, { color: c.couleurS }]}>CHANTIER / TRAVAUX</Text>
-          <Text style={s.blocTxt}>{adresseChantier}</Text>
-          <Text style={[s.blocTxt, { marginTop: 4 }]}>
+          <Text style={s.blocLine}>{adresseChantier}</Text>
+          <Text style={[s.blocLine, { marginTop: 6 }]}>
             <Text style={s.bold}>Réf. : </Text>{data.objet}
           </Text>
         </View>
@@ -441,7 +451,7 @@ function SignatureDevis({ data }: { data: DocumentPdfData }) {
   const c = data.company
   return (
     <View style={s.sigRow}>
-      <View style={{ flex: 1.18 }}>
+      <View style={s.sigCol}>
         <View style={[s.blocFiletTop, { backgroundColor: c.couleurP, height: 0.8 }]} />
         <View style={s.sigGauche}>
           <Text style={[s.sigGaucheTitre, { color: c.couleurP }]}>Bon pour accord</Text>
@@ -452,13 +462,16 @@ function SignatureDevis({ data }: { data: DocumentPdfData }) {
         </View>
       </View>
 
-      <View style={{ flex: 1 }}>
+      <View style={s.sigCol}>
         <View style={[s.blocFiletTop, { backgroundColor: c.couleurS }]} />
         <View style={[s.sigDroite, { backgroundColor: c.couleurAlt }]}>
           <Text style={[s.sigDroiteNom, { color: c.couleurP }]}>{c.raisonSociale}</Text>
-          <Text style={s.sigDroiteLine}>{c.adresse1} · {c.adresse2}</Text>
-          <Text style={s.sigDroiteLine}>SIRET : {c.siret} · TVA : {c.tva}</Text>
-          <Text style={s.sigDroiteLine}>Tél : {c.telephone} · {c.email}</Text>
+          <Text style={s.sigDroiteLine}>{c.adresse1}</Text>
+          <Text style={s.sigDroiteLine}>{c.adresse2}</Text>
+          <Text style={s.sigDroiteLine}>SIRET : {c.siret}</Text>
+          <Text style={s.sigDroiteLine}>TVA : {c.tva}</Text>
+          <Text style={s.sigDroiteLine}>Tél : {c.telephone}</Text>
+          <Text style={s.sigDroiteLine}>{c.email}</Text>
           <Text style={s.sigDroiteItalic}>Devis établi le {fmtDate(data.emisLe)}</Text>
         </View>
       </View>

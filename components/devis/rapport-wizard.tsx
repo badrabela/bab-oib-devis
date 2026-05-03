@@ -56,7 +56,7 @@ export function RapportWizard({ summary, clients }: Props) {
   const [tauxTVA, setTauxTVA] = useState<string>(
     summary.type === 'SPANC' || summary.type === 'ConformiteCollectif' ? '10' : '20'
   )
-  const [acompteRate, setAcompteRate] = useState<string>('50')
+  const [acompteRate, setAcompteRate] = useState<string>('50') // 50% par défaut
 
   function generate() {
     if (clientChoice === 'existing' && !existingClientId) {
@@ -318,10 +318,10 @@ export function RapportWizard({ summary, clients }: Props) {
             <div>
               <Label className="text-sm font-medium">5. Acompte demandé</Label>
               <RadioGroup value={acompteRate} onValueChange={setAcompteRate} className="mt-2">
-                {['30', '40', '50'].map((v) => (
+                {['30', '50', '70'].map((v) => (
                   <div key={v} className="flex items-center space-x-2 p-2 rounded border has-[:checked]:border-[#003A70] has-[:checked]:bg-[#003A70]/5">
                     <RadioGroupItem value={v} id={`ac-${v}`} />
-                    <Label htmlFor={`ac-${v}`} className="text-sm cursor-pointer">{v} %</Label>
+                    <Label htmlFor={`ac-${v}`} className="text-sm cursor-pointer">{v} % {v === '50' && <span className="text-xs text-muted-foreground">(défaut)</span>}</Label>
                   </div>
                 ))}
               </RadioGroup>

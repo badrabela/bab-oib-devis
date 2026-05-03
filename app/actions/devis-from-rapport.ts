@@ -152,7 +152,7 @@ export async function createDevisFromRapport(input: CompletionInput): Promise<Ac
     : [{ designation: 'Intervention selon rapport', quantite: 1, unite: 'forfait', prixUnitHT_estime: null }]
 
   const tauxTVA = input.tauxTVA ?? (type === 'SPANC' || type === 'ConformiteCollectif' ? 10 : 20)
-  const acompteRate = input.acompteRate ?? 50
+  const acompteRate = input.acompteRate ?? 50 // 50% par défaut
   const validiteJours = input.validiteJours ?? 30
 
   const lignes = lignesSrc.map((t, i) => {
@@ -187,7 +187,8 @@ export async function createDevisFromRapport(input: CompletionInput): Promise<Ac
       tauxTVA,
       acompteRate,
       validiteJours,
-      conditions: 'Acompte 30-50% à la signature, solde à réception du rapport / fin de chantier.',
+      // Pas de doublon : le bloc "Conditions" du PDF a déjà toutes les mentions standards
+      conditions: null,
       notes: lignes.some((l) => l.aConfirmer)
         ? '⚠️ Certaines lignes sont marquées "À confirmer" — prix à vérifier avant envoi au client.'
         : null,
