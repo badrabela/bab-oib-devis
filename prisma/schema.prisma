@@ -7,8 +7,10 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Pour le pooling Supabase (PgBouncer) :
+  directUrl = env("DIRECT_URL")
 }
 
 enum Company {

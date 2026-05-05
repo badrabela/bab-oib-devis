@@ -1,4 +1,3 @@
-import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
 import { db } from '@/lib/db'
@@ -9,6 +8,7 @@ import {
 } from './llm'
 import { buildRapportDisplayName } from '@/lib/rapport-naming'
 import { CATALOG } from '@/lib/catalog'
+import { readFile } from '@/lib/storage'
 
 // Schéma de sortie attendu de l'IA
 export const ZExtraction = z.object({
@@ -163,7 +163,7 @@ export async function extractRapport(rapportId: string): Promise<Extraction | nu
 
   let buf: Buffer
   try {
-    buf = await fs.readFile(r.storagePath)
+    buf = await readFile(r.storagePath)
   } catch (e) {
     await db.rapport.update({
       where: { id: rapportId },

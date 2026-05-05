@@ -1,16 +1,12 @@
 'use server'
 
-import path from 'node:path'
-import fs from 'node:fs/promises'
-import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { downloadAttachment, listIncomingWithAttachments, type GmailMessageSummary } from '@/lib/gmail'
 import { extractRapport } from '@/lib/ai/extract-rapport'
+import { uploadFile } from '@/lib/storage'
 import { ZCompany, type Company } from '@/lib/types'
 import type { ActionResult } from './clients'
-
-const UPLOADS_DIR = process.env.UPLOADS_DIR || './uploads'
 
 function detectType(filename: string): string {
   const f = filename.toLowerCase()
@@ -53,14 +49,14 @@ export async function importGmailMessage(input: {
   })
   if (already) return { ok: false, error: 'Déjà importé' }
 
-  // 2. Télécharger la PJ
+  // 2. Télécharger la PJ + upload via abstraction storage
   const buf = await downloadAttachment(input.messageId, input.attachmentId)
-  const ext = path.extname(input.filename) || '.pdf'
-  const id = crypto.randomBytes(8).toString('hex')
-  const dir = path.resolve(UPLOADS_DIR, company.data, 'gmail')
-  await fs.mkdir(dir, { recursive: true })
-  const storagePath = path.join(dir, `${Date.now()}-${id}${ext}`)
-  await fs.writeFile(storagePath, buf)
+  const storagePath = await uploadFile({
+    buffer: buf,
+    filename: input.filename,
+    mimeType: input.mimeType,
+    subdir: `${company.data}/gmail`,
+  })
 
   // 3. Trouver/créer le client
   const cleanName = (input.fromName || input.fromEmail.split('@')[0])

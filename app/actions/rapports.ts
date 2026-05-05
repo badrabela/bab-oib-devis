@@ -1,16 +1,12 @@
 'use server'
 
-import path from 'node:path'
-import fs from 'node:fs/promises'
-import crypto from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { db } from '@/lib/db'
 import { ZCompany, type Company } from '@/lib/types'
 import { extractRapport } from '@/lib/ai/extract-rapport'
 import { buildRapportDisplayName } from '@/lib/rapport-naming'
+import { uploadFile, deleteFile } from '@/lib/storage'
 import type { ActionResult } from './clients'
-
-const UPLOADS_DIR = process.env.UPLOADS_DIR || './uploads'
 
 function detectType(filename: string): string {
   const f = filename.toLowerCase()
@@ -54,13 +50,13 @@ export async function uploadRapport(formData: FormData): Promise<ActionResult<{ 
   if (file.size > 20 * 1024 * 1024) return { ok: false, error: 'Fichier > 20 Mo' }
 
   const company = companyParsed.data
-  const ext = path.extname(file.name) || '.pdf'
-  const id = crypto.randomBytes(8).toString('hex')
-  const dir = path.resolve(UPLOADS_DIR, company)
-  await fs.mkdir(dir, { recursive: true })
-  const storagePath = path.join(dir, `${Date.now()}-${id}${ext}`)
   const buf = Buffer.from(await file.arrayBuffer())
-  await fs.writeFile(storagePath, buf)
+  const storagePath = await uploadFile({
+    buffer: buf,
+    filename: file.name,
+    mimeType: file.type || 'application/pdf',
+    subdir: company,
+  })
 
   const detectedType = detectType(file.name)
   const r = await db.rapport.create({
@@ -95,11 +91,7 @@ export async function deleteRapport(id: string): Promise<ActionResult> {
   const r = await db.rapport.findUnique({ where: { id }, include: { _count: { select: { devis: true } } } })
   if (!r) return { ok: false, error: 'Rapport introuvable' }
   if (r._count.devis > 0) return { ok: false, error: 'Rapport lié à un devis : suppression impossible' }
-  try {
-    await fs.unlink(r.storagePath)
-  } catch {
-    /* fichier déjà absent : on ignore */
-  }
+  await deleteFile(r.storagePath)
   await db.rapport.delete({ where: { id } })
   revalidatePath('/rapports')
   return { ok: true, data: null }

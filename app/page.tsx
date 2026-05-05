@@ -9,8 +9,8 @@ import { db } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
-async function safeCount<T>(p: Promise<T>): Promise<T | 0> {
-  try { return await p } catch { return 0 as T | 0 }
+async function safeCount(p: Promise<number>): Promise<number> {
+  try { return await p } catch { return 0 }
 }
 
 async function loadDashboard() {

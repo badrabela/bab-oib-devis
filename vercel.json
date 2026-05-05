@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npx prisma generate && npx prisma migrate deploy && next build --webpack",
+  "framework": "nextjs",
+  "regions": ["cdg1"],
+  "functions": {
+    "app/api/devis/[id]/pdf/route.ts": { "maxDuration": 30 },
+    "app/api/factures/[id]/pdf/route.ts": { "maxDuration": 30 },
+    "app/api/assistant/route.ts": { "maxDuration": 60 },
+    "app/actions/extraction-paste.ts": { "maxDuration": 60 }
+  }
+}
