@@ -9,6 +9,9 @@ import { getFacture } from '@/app/actions/factures'
 import { FactureActions } from '@/components/devis/facture-actions'
 import { PaiementForm } from '@/components/forms/paiement-form'
 
+
+export const dynamic = 'force-dynamic'
+
 const STATUS_COLOR: Record<string, string> = {
   brouillon: 'bg-slate-100 text-slate-700',
   envoyee: 'bg-purple-100 text-purple-700',

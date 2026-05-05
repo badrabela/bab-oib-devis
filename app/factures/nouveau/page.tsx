@@ -2,6 +2,9 @@ import { MainLayout } from '@/components/layout/main-layout'
 import { FactureForm } from '@/components/forms/facture-form'
 import { listClients } from '@/app/actions/clients'
 
+
+export const dynamic = 'force-dynamic'
+
 export default async function NouvelleFacturePage() {
   const clients = await listClients()
   return (

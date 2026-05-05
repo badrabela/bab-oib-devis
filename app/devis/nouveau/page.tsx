@@ -4,6 +4,9 @@ import { listClients } from '@/app/actions/clients'
 import { db } from '@/lib/db'
 import type { Company, DevisInput } from '@/lib/types'
 
+
+export const dynamic = 'force-dynamic'
+
 interface SearchParams { rapportId?: string }
 
 export default async function NouveauDevisPage({ searchParams }: { searchParams: Promise<SearchParams> }) {

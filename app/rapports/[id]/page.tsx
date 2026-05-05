@@ -19,6 +19,9 @@ import { listCommentaires } from '@/app/actions/workflow'
 import type { Company } from '@/lib/types'
 import type { WorkflowStatus } from '@/lib/workflow'
 
+
+export const dynamic = 'force-dynamic'
+
 export default async function RapportDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const r = await getRapport(id)

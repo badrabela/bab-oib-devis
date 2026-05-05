@@ -14,6 +14,9 @@ import { Button } from '@/components/ui/button'
 import { FileDown } from 'lucide-react'
 import type { Company } from '@/lib/types'
 
+
+export const dynamic = 'force-dynamic'
+
 const STATUS_COLOR: Record<string, string> = {
   brouillon: 'bg-slate-100 text-slate-700',
   envoye: 'bg-purple-100 text-purple-700',

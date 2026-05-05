@@ -1,6 +1,9 @@
 import { MainLayout } from '@/components/layout/main-layout'
 import { ClientForm } from '@/components/forms/client-form'
 
+
+export const dynamic = 'force-dynamic'
+
 export default function NouveauClientPage() {
   return (
     <MainLayout>
