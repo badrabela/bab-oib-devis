@@ -7,8 +7,10 @@ __v0_jsx-dev-runtime.ts
 .vercel/
 next.user-config.*
 
-# Environment variables
-.env*.local
+# Environment variables (contiennent ANTHROPIC_API_KEY, GMAIL_CLIENT_SECRET — JAMAIS committer)
+.env
+.env.*
+!.env.example
 
 # Common ignores
 node_modules
@@ -18,6 +20,7 @@ node_modules
 # DB & uploads
 prisma/dev.db
 prisma/dev.db-journal
+prisma/prisma/
 prisma/migrations/
 uploads/
 generated-pdfs/
