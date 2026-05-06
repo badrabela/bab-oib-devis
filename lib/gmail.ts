@@ -46,34 +46,49 @@ export function buildAuthUrl(): string {
 }
 
 export async function exchangeCode(code: string): Promise<{ email: string }> {
+  console.log('[exchangeCode] start, code length:', code?.length)
   const client = getOAuthClient()
   const { tokens } = await client.getToken(code)
+  console.log('[exchangeCode] tokens received:', {
+    has_access: !!tokens.access_token,
+    has_refresh: !!tokens.refresh_token,
+    expiry: tokens.expiry_date,
+    scope: tokens.scope?.substring(0, 80),
+  })
   client.setCredentials(tokens)
 
   // Récupère l'email du compte (via Gmail profile)
   const gmail = google.gmail({ version: 'v1', auth: client })
   const profile = await gmail.users.getProfile({ userId: 'me' })
   const email = profile.data.emailAddress!
+  console.log('[exchangeCode] profile email:', email)
 
-  // Sauvegarde
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (db as any).externalAccount.upsert({
-    where: { provider_email: { provider: 'gmail', email } },
-    create: {
-      provider: 'gmail',
-      email,
-      accessToken: tokens.access_token!,
-      refreshToken: tokens.refresh_token || null,
-      expiryDate: tokens.expiry_date ? BigInt(tokens.expiry_date) : null,
-      scope: tokens.scope || null,
-    },
-    update: {
-      accessToken: tokens.access_token!,
-      refreshToken: tokens.refresh_token || undefined,
-      expiryDate: tokens.expiry_date ? BigInt(tokens.expiry_date) : null,
-      scope: tokens.scope || null,
-    },
-  })
+  // Sauvegarde — log explicite si ça plante
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const saved = await (db as any).externalAccount.upsert({
+      where: { provider_email: { provider: 'gmail', email } },
+      create: {
+        provider: 'gmail',
+        email,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token || null,
+        expiryDate: tokens.expiry_date ? BigInt(tokens.expiry_date) : null,
+        scope: tokens.scope || null,
+      },
+      update: {
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token || undefined,
+        expiryDate: tokens.expiry_date ? BigInt(tokens.expiry_date) : null,
+        scope: tokens.scope || null,
+      },
+    })
+    console.log('[exchangeCode] upsert OK, id:', saved.id, 'email:', saved.email)
+  } catch (e) {
+    console.error('[exchangeCode] UPSERT FAILED:', e instanceof Error ? e.message : e)
+    console.error('[exchangeCode] error details:', e)
+    throw e
+  }
 
   return { email }
 }
